@@ -7,10 +7,11 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 import os
-from constants import INPUT_DIR, OUTPUT_DIR,num_layout_equals, QB_URL, QB_PASSWORD, QB_USER
+from constants import INPUT_DIR, OUTPUT_DIR,num_layout_equals
 from server.chatbot_http_server import chatbot_http_server
 from utils.multimedia_utis import *
 from utils.utils import youtube_video_downloader
+from constants import QB_URL, QB_USER, QB_PASSWORD
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(INPUT_DIR, exist_ok=True)
 
@@ -105,9 +106,16 @@ def multimedia_conversor():
                             text_input = input("📂 Texto a convertir a voz: ")
                             text_output = input("👉 Nombre del archivo de audio (output.mp3): ") or "output.mp3"
                             lang = input("Idioma (ej: es, en, fr, de): ") or "es"
+                            bool_local_answer = input("¿Quieres realizar esta operacion en local? (Yes/No): ")
+                            
+                            if bool_local_answer.lower() == "y" or bool_local_answer.lower() == "Yes":
+                                bool_local = True
+                            else:
+                                bool_local = False
+
                             print(f"👉 Procesando {text_input}. Dividiendo en volumenes ... ")
 
-                            text_to_audio_in_volumes(text_input, text_output, lang, max_words=5000)
+                            text_to_audio_in_volumes(text_input, text_output, lang, max_words=5000, bool_local=bool_local)
                         
                         except Exception as e:
                                 print(f"Error: {e}")
@@ -119,6 +127,7 @@ def multimedia_conversor():
                 case "4":
                     while True:
                         try:
+                            bool_local = input("¿Quieres hacer la operacion con IA local? (Yes/No): ")
                             filename = input("📂 Nombre del archivo de texto en 'input/': ")
                             path = INPUT_DIR / filename
                             lang = input("Idioma destino (ej: en, es, fr): ")
@@ -131,8 +140,15 @@ def multimedia_conversor():
                                 text = path.read_text(encoding='utf-8')
                                 
                                 if text:
-                                    print("Iniciando traduccion online...")
-                                    translated = translate_text_in_chunks_online(text, lang)
+                                    print(f"bool local {bool_local}")
+
+                                    if bool_local.lower() == "yes" or bool_local.lower() == "y":
+                                        print("Iniciando traduccion en local...")        
+                                        translated = translate_text_in_chunks_local(text, lang)
+                                    else:
+                                        print("Iniciando traduccion online...")
+                                        translated = translate_text_in_chunks_online(text, lang)
+
                                     print(f"\n 📂 TEXTO TRADUCIDO [{lang}]:\n{translated[:1000]}...\n")
                                     save_text(translated, f"{filename.split('.')[0]}_translated_{lang}.txt")
                                 
@@ -167,7 +183,7 @@ def multimedia_conversor():
                                 break
                     except Exception as e:
                         print(f"❌ Error al realizar la accion : {e}")
-
+                
                 case "7":
                     try:
                         while True :

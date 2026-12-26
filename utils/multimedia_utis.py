@@ -1,5 +1,5 @@
 import os
-import requests
+import torch
 import subprocess
 import shutil
 import asyncio
@@ -20,6 +20,10 @@ from TTS.utils.radam import RAdam
 from TTS.api import TTS
 from pydub import AudioSegment
 from deep_translator import GoogleTranslator
+from transformers import MarianMTModel, MarianTokenizer, M2M100ForConditionalGeneration, M2M100Tokenizer
+import requests
+import time
+
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 os.makedirs(INPUT_DIR, exist_ok=True)
@@ -151,6 +155,100 @@ def text_to_audio_in_volumes(text_input, text_output="output.mp3", lang="es", ma
 
 def translate_text(text, target='en'):
     return GoogleTranslator(source='auto', target=target).translate(text)
+
+def translate_text_in_chunks_local(text, target='en', chunk_size=500, source_lang='auto'):
+    """
+    Translate text in chunks using local models like Helsinki-NLP o M2M100 as fallback.
+    """
+    def split_by_tokens(chunk_text, tokenizer, max_tokens=512):
+        """Split text in chunks respecting the limits."""
+        tokens = tokenizer.encode(chunk_text)
+        return [
+            tokenizer.decode(tokens[i:i + max_tokens], skip_special_tokens=True)
+            for i in range(0, len(tokens), max_tokens)
+        ]
+
+    # --- Preparing initial chunks (in characters) ---
+    chunks = textwrap.wrap(text, chunk_size)
+    translated_chunks, temp_files = [], []
+    translated_chunks_string = ""
+
+    # --- Determine language model ---
+    if source_lang == 'auto' or source_lang.startswith('es'):
+        model_name = f"Helsinki-NLP/opus-mt-es-{target}"
+    else:
+        model_name = f"Helsinki-NLP/opus-mt-{source_lang}-{target}"
+
+    try:
+        tokenizer = MarianTokenizer.from_pretrained(model_name)
+        model = MarianMTModel.from_pretrained(model_name)
+        print(f"Modelo cargado: {model_name}")
+        is_m2m = False
+    except Exception:
+        print("No se encontró modelo directo. Usando M2M100 (multilingüe)...")
+        model_name = "facebook/m2m100_418M"
+        tokenizer = M2M100Tokenizer.from_pretrained(model_name)
+        model = M2M100ForConditionalGeneration.from_pretrained(model_name)
+        tokenizer.src_lang = source_lang if source_lang != 'auto' else "es"
+        target = target if target != 'auto' else "en"
+        is_m2m = True
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = model.to(device)
+
+    # --- Translator main proces ---
+    for i, chunk in enumerate(chunks):
+        if not chunk.strip():
+            continue
+
+        print(f"\nTraduciendo chunk {i+1} de {len(chunks)} (local)...")
+
+        # Split big chunks if exceed the tokens
+        subchunks = split_by_tokens(chunk, tokenizer, max_tokens=500)  # max token model characters is 512
+        translated_subs = []
+
+        for j, sub in enumerate(subchunks):
+            try:
+                encoded = tokenizer(sub, return_tensors="pt", padding=True, truncation=True).to(device)
+
+                if is_m2m:
+                    generated_tokens = model.generate(
+                        **encoded,
+                        max_length=512,
+                        forced_bos_token_id=tokenizer.get_lang_id(target)
+                    )
+                else:
+                    generated_tokens = model.generate(
+                        **encoded,
+                        max_length=512
+                    )
+
+                translated_sub = tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)[0] or ""
+                translated_subs.append(translated_sub)
+
+            except Exception as e:
+                print(f"⚠️ Error traduciendo subchunk {j+1} de chunk {i+1}: {e}")
+                translated_subs.append("")
+
+        # Combine subtranslations
+        translated_chunk = " ".join(translated_subs)
+        print(translated_chunk)
+
+        # Save every chunk translated in file
+        temp_file_path = OUTPUT_DIR / f"translated_chunk_{i+1}.txt"
+        temp_file_path.write_text(translated_chunk, encoding='utf-8')
+
+        translated_chunks.append(translated_chunk)
+        temp_files.append(temp_file_path)
+
+    for chunk in translated_chunks:
+        translated_chunks_string += chunk + " " 
+
+    for temp_path in temp_files:
+        temp_path.unlink()  # Delete temporal chunk
+
+   
+    return translated_chunks_string
     
 def translate_text_in_chunks_online(text, target='en', chunk_size=4500,source_lang='auto'):
     chunks = textwrap.wrap(text, chunk_size)
@@ -204,12 +302,13 @@ def clear_directory(directory):
             file_path.unlink()
     print(f"=== Todos los archivos de {directory} han sido eliminados. ===")
 
+
 # Download torrent functions
 # ---------------------------
 
 def download_torrent(QB_USER,QB_PASSWORD,QB_URL) :
     session = requests.Session()
-
+    
     # Get terminal wide range
 
     terminal_width = os.get_terminal_size().columns
@@ -227,14 +326,13 @@ def download_torrent(QB_USER,QB_PASSWORD,QB_URL) :
     print()
     print(separator)
     print()
-    search_url = f"https://thpibay.xyz/search/{search_name}/1/99/0"
+    search_url = f"https://thepiratebay.xyz/search/{search_name}/1/99/0"
 
     response = requests.get(search_url)
 
     soup = BeautifulSoup(response.content, 'html.parser')
 
     search_results = soup.select_one('table#searchResult')
-
     torrents_selection = []
 
     # Getting all torrents information
@@ -246,23 +344,23 @@ def download_torrent(QB_USER,QB_PASSWORD,QB_URL) :
         counter=0
        
 
-        for i,row in enumerate(rows,start=1):
-    
-            title_tag = row.select_one('a.detLink')
+        for counter, row in enumerate(rows):
+            title_tag = row.select_one('td:nth-of-type(2) a')
             magnet_tag = row.select_one('a[href^="magnet:"]')
-    
-            if title_tag and magnet_tag :
-                title = title_tag.text.strip()
-                magnet = magnet_tag['href']
 
-                torrents_selection.append({
-                    "id": counter,
-                    "title": title,
-                    "magnet": magnet
-                })
+            if not title_tag or not magnet_tag:
+                continue
 
-                print(f"Id: {counter} - {title}")
-                counter = counter + 1
+            title = title_tag.get_text(strip=True)
+            magnet = magnet_tag.get("href")
+
+            torrents_selection.append({
+                "id": counter,
+                "title": title,
+                "magnet": magnet
+            })
+
+            print(f"Id: {counter} - {title}")
 
         print()
         print(separator)
@@ -300,12 +398,10 @@ def download_torrent(QB_USER,QB_PASSWORD,QB_URL) :
            else:
 
              # Adding the torrent to Transmission/qbittorrent
-             subprocess.Popen(['xdg-open',torrent_selected_magnet],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-             print()
-             print(separator)
-             print()
-             print(f"{title} torrent added successfully.")
+             print("Magnet torrent link:")
+             print(torrent_selected_magnet)
+             
+             
 
         else:
             print("No torrents found")

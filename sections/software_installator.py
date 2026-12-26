@@ -19,7 +19,7 @@ import os
 import time
 
 # ---------------------------------------------
-# Función de reintentos
+# Retry function
 # ---------------------------------------------
 def run_with_retry(func, *args, retries=5, delay=10, **kwargs):
     """
@@ -46,12 +46,12 @@ def run_with_retry(func, *args, retries=5, delay=10, **kwargs):
             time.sleep(delay)
 
 # ---------------------------------------------
-# Instalador de software principal
+# Main software instalator
 # ---------------------------------------------
 def software_installator():
     while True:
         try:
-            # Limpia pantalla
+            # Clean screen
             os.system("clear")
 
             # Menú
@@ -221,7 +221,7 @@ def software_installator():
                     print("👋 Saliendo de la consola de instalación de software.")
                     break
 
-            # Pregunta si salir del subprograma
+            # Exit code question
             break_option = input("¿Deseas salir del subprograma de instalación? (Yes/No): ")
             if break_option.lower() in ["y", "yes"]:
                 break

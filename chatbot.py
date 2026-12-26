@@ -21,6 +21,10 @@ from sections.software_installator import software_installator
 from constants import num_layout_equals
 from sections.multimedia_conversor import multimedia_conversor
 from sections.backup_flash_isos import backup_flash_isos
+from sections.maintenance import maintenance_menu
+from sections.network_security import network_security
+from sections.security_tools import security_menu
+from sections.antivirus import antivirus_menu
 
 # ------------------------
 # Main Code Section
@@ -38,7 +42,6 @@ if __name__ == "__main__":
 
             os.system("clear")
         
-
             print("=" * num_layout_equals)
             print("👩‍💻  Marea Chatbot  —  Release v1.1.0   (Autor: Manuel Portero Leiva)")
             print("=" * num_layout_equals)
@@ -53,7 +56,11 @@ if __name__ == "__main__":
             print("🎧  Opción 4: Conversor multimedia por IA")
             print("🔍  Opción 5: Buscador de datos vía API")
             print("🚀  Opción 6: Consulta IT y consulta de compandos rápidos")
-            print("❌  Opción 7: Salir")
+            print("🧹  Opción 7: Limpieza y mantenimiento del sistema")
+            print("🌐  Opción 8: Seguridad y diagnóstico de red")
+            print("🔐  Opción 9: Herramientas de seguridad")
+            print("🛡️  Opción 10: Antivirus ClamAV")
+            print("❌  Opción 11: Salir")            
             print("=" * num_layout_equals)
 
             answer = input("👉  ¿Qué deseas hacer? (selecciona una opción): ")
@@ -132,10 +139,54 @@ if __name__ == "__main__":
                     except Exception as e:
                         print(f"❌ Error al realizar la accion : {e}")
 
-                # 👋 Program Exit
+                # 🧹 System maintenance
                 # -----------------------------------
 
                 case "7":
+                    try:
+                        print("🧹 Entrando en limpieza y mantenimiento del sistema")
+                        maintenance_menu()
+                    except Exception as e:
+                        print(f"❌ Error al realizar la accion : {e}")
+
+
+                # 🌐 Network security
+                # -----------------------------------
+
+                case "8":
+                    try:
+                        print("🌐 Entrando en seguridad y diagnóstico de red")
+                        network_security()
+                    except Exception as e:
+                        print(f"❌ Error al realizar la accion : {e}")
+
+
+                # 🔐 Security tools
+                # -----------------------------------
+
+                case "9":
+                    try:
+                        print("🔐 Entrando en herramientas de seguridad")
+                        security_menu()
+                    except Exception as e:
+                        print(f"❌ Error al realizar la accion : {e}")
+
+
+                # 🛡️ Antivirus ClamAV
+                # -----------------------------------
+
+                case "10":
+                    try:
+                        print("🛡️ Entrando en el módulo antivirus ClamAV")
+                        antivirus_menu()
+                    except Exception as e:
+                        print(f"❌ Error al realizar la accion : {e}")
+
+
+                # 👋 Program Exit
+                # -----------------------------------
+
+                case "11":
 
                     print("Espero haberte ayudado 👋")
                     break
@@ -157,4 +208,4 @@ if __name__ == "__main__":
                 break # the first break, breaks the match case , the second break the while
                 
         except Exception as e:
-            print(f"❌ Error de seleccion: {e}")        
+            print(f"❌ Error de seleccion: {e}")

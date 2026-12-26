@@ -58,6 +58,8 @@ def suppress_output():
             sys.stdout = old_stdout
             sys.stderr = old_stderr
 
+
+
 # Files organization
 # ------------------------
 
@@ -218,81 +220,89 @@ def youtube_video_downloader(output_dir):
 # Create backup function 
 # ------------------------
 
-def backup_creation(drive_name, username, verbose,one_folder_name, one_folder=False):
+import subprocess
+from pathlib import Path
+
+
+def backup_creation(drive_name, username, verbose=False, one_folder_name=None, one_folder=False):
     """
-        Copy files from one folder to another , updating only if the modified date of destiny is less than origin
+    Realiza backup usando rsync, copiando solo archivos nuevos o modificados.
 
-        Args: 
-            drive_name: name of the backup external drive
-            username: name of laptop user
-            verbose: verbose mode 
+    Args:
+        drive_name (str): nombre del disco externo
+        username (str): usuario del sistema
+        verbose (bool): mostrar salida detallada
+        one_folder (bool): si True, solo copia una carpeta específica
+        one_folder_name (str): nombre de la carpeta a copiar si one_folder=True
     """
-    destination_path_array = [f"/media/{username}/{drive_name}/Documentos",f"/media/{username}/{drive_name}/Imágenes",f"/media/{username}/{drive_name}/Música",f"/media/{username}/{drive_name}/Biblioteca"]
 
-    origin_path_array = [f"/home/{username}/Documentos",f"/home/{username}/Imágenes",f"/home/{username}/Música",f"/home/{username}/Biblioteca"]
-    
-    if one_folder :
-        destination_path_array = [f"/media/{username}/{drive_name}/{one_folder_name}"]
-        origin_path_array =  [f"/home/{username}/{one_folder_name}"]
+    # Definir rutas
+    if one_folder:
+        if not one_folder_name:
+            raise ValueError("Debes especificar one_folder_name si one_folder=True")
 
-    loop_range = enumerate(origin_path_array)
-    
-    for loop_position , loop_path in loop_range :
-        
-        origin_path = Path(origin_path_array[loop_position])
-        destination_path = Path(destination_path_array[loop_position])
-        
-        print( f"Creando backup de {origin_path} ...")
-        # Build cp command
+        origin_paths = [Path(f"/run/media/{username}/{drive_name}/{one_folder_name}")]
+        destination_paths = [Path(f"/home/{username}/{one_folder_name}")]
+    else:
+        folders = ["Documentos", "Imágenes", "Música", "Biblioteca"]
 
-        command_subprocess = ["rsync", "-aun", "--out-format=%n", f"{origin_path}/", f"{destination_path}/"]
-        
-        print(f"Ejecutando: {' '.join(command_subprocess)}")
-        
+        origin_paths = [Path(f"/home/{username}/{folder}") for folder in folders]
+        destination_paths = [Path(f"/run/media/{username}/{drive_name}/{folder}") for folder in folders]
+
+    # Iterar sobre carpetas
+    for origin_path, destination_path in zip(origin_paths, destination_paths):
+
+        print(f"\n📂 Backup de: {origin_path}")
+
+        if not origin_path.exists():
+            print(f"⚠️ La ruta de origen no existe, se omite: {origin_path}")
+            continue
+
+        # Crear destino si no existe
+        destination_path.mkdir(parents=True, exist_ok=True)
+
+        # Comando rsync recomendado
+        command = [
+            "rsync",
+            "-av",          # modo archivo + verbose
+            "--update",     # solo archivos más nuevos
+            "--delete",     # elimina en destino lo que ya no existe en origen
+            f"{origin_path}/",
+            f"{destination_path}/"
+        ]
+
+        print(f"Ejecutando: {' '.join(command)}")
+
         try:
-            if verbose: 
-                result = subprocess.run(
-                    command_subprocess,
-                    capture_output=True, text=True, check=True
-                )
-            else:
-                result = subprocess.run(command_subprocess)
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True
+            )
 
-            files_to_copy = [f for f in result.stdout.splitlines() if f]
-        
-            total_files = len(files_to_copy)
+            # Mostrar salida si verbose
+            if verbose:
+                print(result.stdout)
 
-            if total_files == 0:
-                print("✅ Todo está actualizado. No hay archivos nuevos.")
+            # Manejo de errores real
+            if result.returncode != 0:
+                print("❌ Error en rsync:")
+                print(result.stderr)
                 continue
 
-            # Paso 2: ejecutar rsync y mostrar barra de progreso
-            print(f"Archivos a copiar/actualizar: {total_files}")
+            # Detectar si hubo cambios
+            output_lines = [line for line in result.stdout.splitlines() if line.strip()]
 
-            with tqdm(total=total_files, desc="Copiando", unit="archivo", ncols=80) as pbar:
-                for file in files_to_copy:
-                    src = origin_path / file
-                    dst = destination_path / file
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    try:
-                        subprocess.run(["cp", "-pu", str(dst), str(src)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    except Exception:
-                        pass
-                    pbar.update(1)
-
-            if result.returncode == 0:
-                print(f"✅ Completado el backup de {origin_path}")
-                if verbose and result.stdout:
-                    print("Salida:")
-                    print(result.stdout)
+            if len(output_lines) <= 1:
+                # rsync normalmente imprime solo cabecera si no hay cambios
+                print("✅ Todo está actualizado. No hay cambios.")
             else:
-                print(f"❌ Error en backup de {origin_path}")
-                if result.stderr:
-                    print("Error:")
-                    print(result.stderr)
-                    
+                print(f"✅ Backup completado ({len(output_lines)} cambios detectados)")
+
         except Exception as e:
-            print(f"❌ Excepción al ejecutar backup: {e}")
+            print(f"❌ Excepción inesperada: {e}")
+
+        print(f"✔️ Proceso finalizado para {origin_path}")
     
     print(f"Proceso de backup {origin_path} finalizado")
 
@@ -310,11 +320,11 @@ def restore_backup(drive_name, username, verbose,one_folder_name, one_folder=Fal
     """
 
     origin_path_array = [f"/home/{username}/Documentos",f"/home/{username}/Imágenes",f"/home/{username}/Música",f"/home/{username}/Biblioteca"]
-    destination_path_array = [f"/media/{username}/{drive_name}/Documentos",f"/media/{username}/{drive_name}/Imágenes",f"/media/{username}/{drive_name}/Música",f"/media/{username}/{drive_name}/Biblioteca"]
+    destination_path_array = [f"/run/media/{username}/{drive_name}/Documentos",f"/media/{username}/{drive_name}/Imágenes",f"/media/{username}/{drive_name}/Música",f"/media/{username}/{drive_name}/Biblioteca"]
     
     if one_folder :
         origin_path_array = [f"/home/{username}/{one_folder_name}"]
-        destination_path_array = [f"/media/{username}/{drive_name}/{one_folder_name}"]
+        destination_path_array = [f"/run/media/{username}/{drive_name}/{one_folder_name}"]
 
     loop_range = enumerate(origin_path_array)
     
@@ -326,7 +336,7 @@ def restore_backup(drive_name, username, verbose,one_folder_name, one_folder=Fal
         print( f"Creando backup de {origin_path} ...")
         # Build cp command
 
-        command_subprocess = ["rsync", "-aun", "--out-format=%n", f"{origin_path}/", f"{destination_path}/"]
+        command_subprocess = ["rsync", "-r", f"{destination_path}/", f"{origin_path}/"]
         
         print(f"Ejecutando: {' '.join(command_subprocess)}")
         
@@ -346,31 +356,6 @@ def restore_backup(drive_name, username, verbose,one_folder_name, one_folder=Fal
             if total_files == 0:
                 print("✅ Todo está actualizado. No hay archivos nuevos.")
                 continue
-
-            # Paso 2: ejecutar rsync y mostrar barra de progreso
-            print(f"Archivos a copiar/actualizar: {total_files}")
-
-            with tqdm(total=total_files, desc="Copiando", unit="archivo", ncols=80) as pbar:
-                for file in files_to_copy:
-                    src = origin_path / file
-                    dst = destination_path / file
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    try:
-                        subprocess.run(["cp", "-pu", str(dst), str(src)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    except Exception:
-                        pass
-                    pbar.update(1)
-
-            if result.returncode == 0:
-                print(f"✅ Completado el backup de {origin_path}")
-                if verbose and result.stdout:
-                    print("Salida:")
-                    print(result.stdout)
-            else:
-                print(f"❌ Error en backup de {origin_path}")
-                if result.stderr:
-                    print("Error:")
-                    print(result.stderr)
                     
         except Exception as e:
             print(f"❌ Excepción al ejecutar backup: {e}")

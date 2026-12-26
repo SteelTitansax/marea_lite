@@ -37,21 +37,22 @@ def backup_flash_isos():
 
                         drive_name = input("Por favor introduce el nombre del external drive : ")
                         username = input("Por favor introduce el username de la computadora : ")
-                        one_folder = input("Quieres el backup usual o solo una carpeta (Yes/No)?")
-                        if one_folder.lower() == "y" or one_folder.lower() == "yes" :
-                            one_folder_name = input("Introduce el nombre de la carpeta : ")
-                            one_folder = True
-                        else:
-                            one_folder_name = ""
-                            one_folder = False
                         verbose_input = input("Quieres correr el backup en modo verbose?(Yes/No) : ")
-                    
+
                         if verbose_input.lower() == "yes":
                             verbose = True
                         else:
                             verbose = False                
-                
-                        backup_creation(drive_name, username, verbose, one_folder_name, one_folder=one_folder)
+
+                        one_folder = input("Quieres correr el backup solo para una carpeta ?(Yes/No) : ")
+
+                        if one_folder.lower() == "yes" or one_folder.lower() == "y" :
+                            bool_one_folder = True
+                            one_folder_name =  input("Podrías introducir la ruta de la carpeta ? : ")
+                        else:
+                            bool_one_folder = False 
+                            one_folder_name = ''
+                        backup_creation(drive_name, username, verbose,bool_one_folder,one_folder_name)
                     except Exception as e:
                         print(f"❌ Error al realizar la accion : {e}")
                 

@@ -101,7 +101,7 @@ def currentAPI(api_key, region, language, category):
     # 🌎 Endpoint base
     url = "https://api.currentsapi.services/v1/latest-news"
 
-    # 📋 Parámetros: idioma español
+    # 📋 Parameters
     params = {
         "region": region,
         "language": language,
