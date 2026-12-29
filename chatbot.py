@@ -19,8 +19,6 @@ from sections.files_movements import files_movements
 from sections.api_search import api_information_search
 from sections.software_installator import software_installator
 from constants import num_layout_equals
-from sections.multimedia_conversor import multimedia_conversor
-from sections.backup_flash_isos import backup_flash_isos
 from sections.maintenance import maintenance_menu
 from sections.network_security import network_security
 from sections.security_tools import security_menu
@@ -52,15 +50,13 @@ if __name__ == "__main__":
             print("⚙️   Opción 0: Información del sistema")
             print("📜  Opción 1: Movimientos de archivos")
             print("⚙️   Opción 2: Instalador de software / estructuras archivos")
-            print("🧰  Opción 3: Generación de backups / USB flash / ISOs ")
-            print("🎧  Opción 4: Conversor multimedia por IA")
-            print("🔍  Opción 5: Buscador de datos vía API")
-            print("🚀  Opción 6: Consulta IT y consulta de compandos rápidos")
-            print("🧹  Opción 7: Limpieza y mantenimiento del sistema")
-            print("🌐  Opción 8: Seguridad y diagnóstico de red")
-            print("🔐  Opción 9: Herramientas de seguridad")
-            print("🛡️  Opción 10: Antivirus ClamAV")
-            print("❌  Opción 11: Salir")            
+            print("🔍  Opción 3: Buscador de datos vía API")
+            print("🚀  Opción 4: Consulta IT y consulta de compandos rápidos")
+            print("🧹  Opción 5: Limpieza y mantenimiento del sistema")
+            print("🌐  Opción 6: Seguridad y diagnóstico de red")
+            print("🔐  Opción 7: Herramientas de seguridad")
+            print("🛡️  Opción 8: Antivirus ClamAV")
+            print("❌  Opción 9: Salir")            
             print("=" * num_layout_equals)
 
             answer = input("👉  ¿Qué deseas hacer? (selecciona una opción): ")
@@ -98,32 +94,11 @@ if __name__ == "__main__":
                     except Exception as e:
                         print(f"❌ Error al realizar la accion : {e}")
  
-                # 🧰 Backups / Flash USB and ISO creation
-                # -------------------------------------------------
-
-                case "3":
-                    try:
-                        print("🧰 Creacion de backups / flash USB y creación de ISOs")
-                        backup_flash_isos()
-                    except Exception as e:
-                        print(f"❌ Error al realizar la accion : {e}")
                 
-                # 🎧 Multimedia AI conversor
-                # -----------------------------------    
-                
-                case "4":
-                    try:
-
-                        multimedia_conversor()
-                        
-                    except Exception as e:
-                        print(f"❌ Error al realizar la accion : {e}")
-                
-
                 # 🔍 MultiAPI information panel
                 # -----------------------------------
 
-                case "5":
+                case "3":
                     try:
                         api_information_search()        
                     except Exception as e:
@@ -133,7 +108,7 @@ if __name__ == "__main__":
                 # 🚀 Teminal command notes console
                 # -----------------------------------
 
-                case "6":
+                case "4":
                     try:              
                         quick_notes_command_console()
                     except Exception as e:
@@ -142,7 +117,7 @@ if __name__ == "__main__":
                 # 🧹 System maintenance
                 # -----------------------------------
 
-                case "7":
+                case "5":
                     try:
                         print("🧹 Entrando en limpieza y mantenimiento del sistema")
                         maintenance_menu()
@@ -153,7 +128,7 @@ if __name__ == "__main__":
                 # 🌐 Network security
                 # -----------------------------------
 
-                case "8":
+                case "6":
                     try:
                         print("🌐 Entrando en seguridad y diagnóstico de red")
                         network_security()
@@ -164,7 +139,7 @@ if __name__ == "__main__":
                 # 🔐 Security tools
                 # -----------------------------------
 
-                case "9":
+                case "7":
                     try:
                         print("🔐 Entrando en herramientas de seguridad")
                         security_menu()
@@ -175,7 +150,7 @@ if __name__ == "__main__":
                 # 🛡️ Antivirus ClamAV
                 # -----------------------------------
 
-                case "10":
+                case "8":
                     try:
                         print("🛡️ Entrando en el módulo antivirus ClamAV")
                         antivirus_menu()
@@ -186,7 +161,7 @@ if __name__ == "__main__":
                 # 👋 Program Exit
                 # -----------------------------------
 
-                case "11":
+                case "9":
 
                     print("Espero haberte ayudado 👋")
                     break
